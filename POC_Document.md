@@ -4,7 +4,7 @@
 
 **Document purpose:** Technical POC specification, implementation guide, deployment guide, and evaluation report  
 **Technology:** Golang, Azure Service Bus, PostgreSQL, gRPC, SendGrid, Twilio, Docker, Azure Container Instances  
-**Document date:** December 10, 2026
+**Document date:** Dec 10, 2026
 
 ---
 
