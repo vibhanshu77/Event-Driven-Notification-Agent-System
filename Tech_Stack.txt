@@ -1,0 +1,52 @@
+EVENT-DRIVEN NOTIFICATION AGENT - TECHNOLOGY STACK
+
+APPLICATION
+    Language: Go (module language version 1.26.5)
+    Architecture: Event-driven notification worker with separate producer and
+        gRPC client command-line programs
+    Message broker: Azure Service Bus queues, using the Azure Go SDK
+    Persistence: Azure Database for PostgreSQL, accessed with database/sql and
+        lib/pq; SQL migrations define the notification schema
+    API: gRPC with Protocol Buffers; the service exposes notification status lookup
+    Notification providers:
+        Email: SendGrid
+        SMS: Twilio
+        In-App: currently logs the notification; no persistent inbox is implemented
+    Resilience: Per-channel circuit breakers with sony/gobreaker and exponential
+        retry backoff in the notification processor
+    Logging: Structured JSON logging with Go's log/slog
+    Telemetry: Azure Application Insights for events, metrics, dependencies, and
+        warning/error traces
+
+AZURE INFRASTRUCTURE
+    Compute: Azure Container Instances (Linux)
+    Image registry: Azure Container Registry
+    Secrets service: Azure Key Vault
+    Monitoring workspace: Azure Log Analytics
+    Resource provisioning: Azure CLI commands orchestrated by Bash scripts
+
+CONTAINERS AND CONFIGURATION
+    Container build: Multi-stage Dockerfile; Go builder image and Alpine runtime
+    Local orchestration: Docker Compose
+    Configuration: Environment variables loaded from .env or .env.local by
+        godotenv; provisioning inputs are documented in .env.example
+    Secret handling: Provisioning scripts save secrets in Key Vault and generate
+        .env.local. The deployed container currently receives runtime secrets as
+        secure environment variables; the application does not currently fetch
+        secrets from Key Vault at runtime.
+    Azure authentication libraries for Key Vault are present, but the
+        GetSecretFromKeyVault helper is not called by the application.
+
+DEVELOPMENT AND TESTING
+    Go modules for dependency management
+    Go testing package; unit tests are under test/unit_test
+    Load-test program: test/load_test
+    Local database tooling: psql and PostgreSQL migration scripts
+    Infrastructure/deployment prerequisites: Azure CLI, Docker, Bash, psql,
+        and OpenSSL
+
+RUNTIME FLOW
+    Producers publish notification events to Azure Service Bus. The Go worker
+    consumes events, records notification state in PostgreSQL, and dispatches
+    email or SMS through the configured providers. It exposes a gRPC endpoint
+    for notification status queries and sends telemetry to Application Insights.

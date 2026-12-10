@@ -1,0 +1,23 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Generated infrastructure and build output
+/agent-bin
+/coverage*.out
+/infrastructure-summary.txt
+/dashboard.json
+/scripts/dashboard.json
+/poc.txt
+/*.log
+
+# Go build/test artifacts
+/bin/
+/dist/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package notification;
+option go_package = "notification-agent/internal/grpc/pb";
+
+service NotificationService {
+    rpc GetNotificationsStatus (StatusRequest) returns (StatusResponse);
+}
+
+message StatusRequest {
+    string Notification_id = 1;
+}
+
+message StatusResponse {
+    string id = 1;
+    string recipient = 2;
+    string channel = 3;
+    string status = 4;
+    string error_reason = 5;
+    string updated_at = 6;
+}

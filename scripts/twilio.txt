@@ -1,0 +1,9 @@
+# Note: Trial accounts can only send to verified phone numbers
+# Sign up at https://www.twilio.com/try-twilio and complete phone verification.
+# Get credentials:
+#    - Account SID
+#    - Auth Token
+#    - Trial phone number
+# Store in Key Vault:
+# Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER in .env.
+# scripts/6 key-vault.sh stores the configured credentials in Azure Key Vault.

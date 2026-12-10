@@ -1,0 +1,9 @@
+# Sign up: https://signup.sendgrid.com/
+# Verify email address
+# Create API Key:
+#    - Settings > API Keys > Create API Key
+#    - Name: notification-agent-poc
+#    - Permissions: Full Access
+# Copy API key and set SENDGRID_API_KEY in .env.
+# scripts/6 key-vault.sh stores the configured key in Azure Key Vault.
+# Verify a sender email at Settings > Sender Authentication > Verify Single Sender.

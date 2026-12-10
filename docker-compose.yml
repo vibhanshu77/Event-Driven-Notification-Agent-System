@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: notification-agent
+    ports:
+      - "50051:50051"
+    env_file:
+      - .env.local
+    restart: unless-stopped

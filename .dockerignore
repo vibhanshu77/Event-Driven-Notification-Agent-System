@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.git
+.vscode
+agent-bin
+coverage*.out
+infrastructure-summary.txt
+dashboard.json
+poc.txt

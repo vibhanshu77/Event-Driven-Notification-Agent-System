@@ -1,0 +1,42 @@
+#!/bin/bash
+# Shared configuration for the infrastructure scripts.
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+ENV_FILE="$PROJECT_ROOT/.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "Missing $ENV_FILE. Copy .env.example to .env and configure it first." >&2
+  return 1 2>/dev/null || exit 1
+fi
+
+set -a
+source "$ENV_FILE"
+set +a
+
+# Configuration Variables
+RESOURCE_GROUP="${RESOURCE_GROUP:-rg-notification-agent-poc}"
+LOCATION="${LOCATION:-westeurope}"
+PROJECT_PREFIX="${PROJECT_PREFIX:-notifyagent}"
+ENVIRONMENT="${ENVIRONMENT:-dev}"
+
+# Service-specific names
+SERVICE_BUS_NAMESPACE="${SERVICE_BUS_NAMESPACE:-${PROJECT_PREFIX}sb${ENVIRONMENT}}"
+SERVICE_BUS_QUEUE="${SERVICE_BUS_QUEUE:-notification-events}"
+POSTGRES_SERVER="${POSTGRES_SERVER:-${PROJECT_PREFIX}pgserver${ENVIRONMENT}}"
+POSTGRES_DB="${POSTGRES_DB:-notificationdb}"
+POSTGRES_ADMIN="${POSTGRES_ADMIN:-pgadmin}"
+CONTAINER_REGISTRY="${CONTAINER_REGISTRY:-${PROJECT_PREFIX}acr${ENVIRONMENT}}"
+KEY_VAULT_NAME="${KEY_VAULT_NAME:-${PROJECT_PREFIX}kv${ENVIRONMENT}}"
+APP_INSIGHTS_NAME="${APP_INSIGHTS_NAME:-${PROJECT_PREFIX}ai${ENVIRONMENT}}"
+CONTAINER_INSTANCE="${CONTAINER_INSTANCE:-${PROJECT_PREFIX}aci${ENVIRONMENT}}"
+
+if [[ -z "${POSTGRES_PASSWORD:-}" ]]; then
+  echo "POSTGRES_PASSWORD must be set in .env." >&2
+  return 1 2>/dev/null || exit 1
+fi
+
+export RESOURCE_GROUP LOCATION PROJECT_PREFIX ENVIRONMENT
+export SERVICE_BUS_NAMESPACE SERVICE_BUS_QUEUE
+export POSTGRES_SERVER POSTGRES_DB POSTGRES_ADMIN POSTGRES_PASSWORD
+export CONTAINER_REGISTRY KEY_VAULT_NAME APP_INSIGHTS_NAME CONTAINER_INSTANCE
