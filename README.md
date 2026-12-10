@@ -1,52 +1,76 @@
 # Event-Driven Notification Agent System
 
-A resilient, scalable event-driven notification agent written in Go. This system acts as a reliable consumer for Azure Service Bus, processing incoming notification events and dispatching them via multiple channels (Email, SMS, In-App).
+A resilient, scalable event-driven notification agent written in Go. It consumes events from Azure Service Bus, sends email and SMS notifications, logs In-App notifications, stores notification status in PostgreSQL, and exposes a gRPC status API.
 
 ## Architecture Overview
 
 ```mermaid
-graph TD
-    subgraph Client Applications
-        P[Producer/Clients]
+flowchart LR
+    Client[Event Producer / Client]
+
+    subgraph Azure[Microsoft Azure]
+        SB[Azure Service Bus\nNotification Queue]
+        subgraph Runtime[Azure Container Instances]
+            Agent[Go Notification Agent\nEvent Consumer + Processor]
+            API[gRPC Status API]
+        end
+
+        DB[(Azure Database for PostgreSQL\nNotification History)]
+        KV[Azure Key Vault\nProvisioned Secrets]
+        ACR[Azure Container Registry\nDocker Images]
+        AI[Application Insights +\nLog Analytics]
     end
 
-    subgraph Azure Cloud
-        SB[Azure Service Bus Queue]
-        KV[Azure Key Vault]
-        ACR[Azure Container Registry]
-        ACI[Azure Container Instances]
-        AI[Application Insights]
-    end
+    Provisioner[Azure CLI / Bash Provisioning]
+    SendGrid[SendGrid\nEmail Provider]
+    Twilio[Twilio\nSMS Provider]
+    InApp[In-App Handler\nLog only; no inbox storage]
+    User[Notification Recipient]
+    Operator[Operations / Admin Client]
 
-    subgraph External Services
-        PG[(PostgreSQL Database)]
-        SG[SendGrid API]
-        TW[Twilio API]
-    end
+    Client -->|Publish notification event| SB
+    SB -->|Consume message| Agent
+    Agent -->|Persist status and history| DB
+    Agent -->|Send email| SendGrid
+    Agent -->|Send SMS| Twilio
+    Agent -->|In-App notification| InApp
+    SendGrid -->|Email| User
+    Twilio -->|SMS| User
 
-    P -- Push Events --> SB
-    SB -- Consume Events --> ACI
-    ACI -- Read Secrets --> KV
-    ACR -- Pull Image --> ACI
-    ACI -- Telemetry/Metrics --> AI
-    
-    ACI -- Store State --> PG
-    ACI -- Send Email --> SG
-    ACI -- Send SMS --> TW
+    Operator -->|Status query| API
+    API -->|Read notification status| DB
+
+    Provisioner -->|Store credentials| KV
+    Provisioner -->|Deploy with secure environment variables| Runtime
+    ACR -.->|Pull Docker image| Runtime
+    Agent -.->|Logs, metrics, traces| AI
+    API -.->|Logs and metrics| AI
+
+    classDef app fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef data fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef external fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    classDef ops fill:#f3e8ff,stroke:#9333ea,color:#581c87
+
+    class Agent,API app
+    class DB,KV,SB,ACR data
+    class SendGrid,Twilio,InApp,User,Client external
+    class AI,Operator ops
 ```
 
 ## Core Features
 - **Event-Driven**: Asynchronously consumes events from Azure Service Bus.
-- **Multi-Channel**: Supports dynamic routing to Email (SendGrid), SMS (Twilio), and In-App channels.
-- **Resilience**: Implements circuit breakers (using `sonyflake`/`gobreaker`) and exponential backoff retries.
+- **Multi-Channel**: Routes notifications to Email (SendGrid), SMS (Twilio), and In-App handling. The current In-App implementation logs the notification; it does not persist an inbox.
+- **Resilience**: Implements per-channel circuit breakers with `gobreaker` and exponential backoff retries.
 - **Observability**: Fully instrumented with Azure Application Insights (Custom Metrics, Dependencies, and Exceptions).
-- **gRPC API**: Exposes a gRPC server for querying notification statuses and health checks.
-- **Secure**: Integrates with Azure Key Vault to dynamically inject secrets securely at runtime without hardcoding them in images.
+- **gRPC API**: Exposes a gRPC endpoint for querying notification status. The current server does not implement authentication.
+- **Secrets**: Provisioning scripts store credentials in Azure Key Vault and pass runtime secrets to Azure Container Instances as secure environment variables. The application does not currently fetch secrets from Key Vault at runtime.
 
 ## Project Structure
 ```text
 ├── cmd/
-│   └── agent/           # Main application entrypoint
+│   ├── agent/           # Notification worker and gRPC server
+│   ├── producer/        # Service Bus event producer
+│   └── client/          # gRPC status-query client
 ├── internal/
 │   ├── channel/         # Channel implementations (Email, SMS, In-App)
 │   ├── config/          # Environment configuration loading
@@ -58,7 +82,7 @@ graph TD
 │   ├── repository/      # PostgreSQL repository implementation
 │   └── telemetry/       # Azure Application Insights integration
 ├── scripts/             # Infrastructure setup scripts (Azure CLI)
-├── test/                # Unit and Integration tests
+├── test/                # Unit tests and load-test program
 ├── docs/                # Project Documentation (Runbook, API)
 ├── Dockerfile           # Multi-stage Docker build
 └── docker-compose.yml   # Local development environment
